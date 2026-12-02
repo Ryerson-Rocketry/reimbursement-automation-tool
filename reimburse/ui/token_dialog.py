@@ -10,9 +10,10 @@ from .widgets import PAD, Worker
 INSTRUCTIONS = (
     "The app submits reimbursements to the FEAS Jira portal as you, using a "
     "personal Atlassian API token.\n\n"
-    "1. Click 'Open token page' and sign in with your TMU account.\n"
-    "2. Click 'Create API token', name it e.g. 'Reimbursement app', and pick "
-    "the longest expiry allowed.\n"
+    "1. Click 'Open token page'. Make sure YOU are signed in (check the account "
+    "picture at the top right), not someone else on this computer.\n"
+    "2. Click 'Create API token' (NOT 'Create API token with scopes'), name it "
+    "e.g. 'Reimbursement app', and pick the longest expiry allowed.\n"
     "3. Copy the token, paste it below, and click 'Check and save'.\n\n"
     "The token is stored in your computer's password store (not in a file). "
     "When it expires the app will ask for a new one."
@@ -42,7 +43,7 @@ class TokenDialog(tk.Toplevel):
         e.grid(row=3, column=0, columnspan=2, sticky="ew")
         e.focus_set()
 
-        self.status = ttk.Label(f, text="")
+        self.status = ttk.Label(f, text="", wraplength=440, justify="left")
         self.status.grid(row=4, column=0, columnspan=2, sticky="w", pady=PAD)
         self.btn = ttk.Button(f, text="Check and save", command=self._check)
         self.btn.grid(row=5, column=1, sticky="e")
@@ -51,7 +52,7 @@ class TokenDialog(tk.Toplevel):
         self.grab_set()
 
     def _check(self):
-        token = self.token.get().strip()
+        token = "".join(self.token.get().split())   # drop spaces/newlines from copying
         if not token:
             return
         self.btn.state(["disabled"])
@@ -72,9 +73,14 @@ class TokenDialog(tk.Toplevel):
                 self.on_saved()
                 self.destroy()
             elif isinstance(err, AuthError):
-                self.status.config(text="Jira rejected this token. Check the email in "
-                                   "your profile and the token, then try again.",
-                                   foreground="red")
+                self.status.config(foreground="red", text=(
+                    f"{err}\n\nCommon causes:\n"
+                    f"• The token was made while someone else was signed in to Atlassian.\n"
+                    f"• It's a 'token with scopes'; make a plain 'Create API token' one.\n"
+                    f"• {self.email} isn't the email your Atlassian account uses "
+                    f"(fix it on the Profile tab).\n"
+                    f"• You've never opened the FEAS portal: sign in once at "
+                    f"{self.cfg['jira_site']}/servicedesk/customer/portals"))
             else:
                 self.status.config(text=f"Error: {err}", foreground="red")
 

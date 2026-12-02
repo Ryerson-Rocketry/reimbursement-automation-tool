@@ -74,8 +74,10 @@ class JiraClient:
 
     def _check(self, r: requests.Response) -> requests.Response:
         if r.status_code in (401, 403):
-            raise AuthError("Atlassian rejected the email/API token "
-                            f"(HTTP {r.status_code}). It may be wrong or expired.")
+            # Atlassian's own reason helps tell a wrong email from a bad token.
+            detail = " ".join(r.text.split())[:200] if r.text else ""
+            raise AuthError(f"Atlassian rejected the email/API token (HTTP {r.status_code})"
+                            + (f": {detail}" if detail else "."))
         if not r.ok:
             raise JiraError(f"Jira HTTP {r.status_code}: {r.text[:500]}")
         return r
