@@ -22,7 +22,7 @@ jobs:
           - os: windows-latest
             artifact: MetRocketryReimburse-windows
             icon: assets/icon.ico
-          - os: macos-14            # Apple Silicon
+          - os: macos-latest        # Apple Silicon (always the current image)
             artifact: MetRocketryReimburse-macos
             icon: assets/icon.icns
           - os: ubuntu-22.04        # older glibc so it runs on more distros
