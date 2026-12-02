@@ -1,0 +1,36 @@
+# Scratch / reference material (contains secrets and site-specific data)
+other/
+
+# Secrets and site-specific config
+config.json
+credentials.json
+token.json
+form_template.json
+profile.json
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# Editors
+*.kate-swp
+*.swp
+.vscode/
+.idea/
+smoke_out/
+
+# Apps Script code containing team members' Discord IDs
+apps_script/existing.gs
+
+# Local test receipts in the project root
+/*.pdf
+/*.jpg
+/*.jpeg
+/*.png

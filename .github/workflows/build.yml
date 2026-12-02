@@ -1,0 +1,113 @@
+# Builds the app for Windows, macOS and Linux.
+#
+# - Every push (any branch) and manual runs: test builds, downloadable from the
+#   run's "Artifacts" section for 90 days.
+# - Pushing a version tag (git tag v1.0.0 && git push origin v1.0.0): the same
+#   builds are also published as a GitHub Release with the three files attached.
+#   Tags with a dash (v1.1.0-beta) are marked as pre-releases.
+#
+# config.json is NOT included (it holds the Apps Script URL/key); hand it out separately.
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: MetRocketryReimburse-windows
+            icon: assets/icon.ico
+          - os: macos-14            # Apple Silicon
+            artifact: MetRocketryReimburse-macos
+            icon: assets/icon.icns
+          - os: ubuntu-22.04        # older glibc so it runs on more distros
+            artifact: MetRocketryReimburse-linux
+            icon: assets/icon.png   # Linux binaries carry no icon; harmless
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Build
+        run: >
+          pyinstaller --noconfirm --onefile --windowed
+          --name MetRocketryReimburse
+          --hidden-import babel.numbers
+          --collect-submodules keyring.backends
+          --icon ${{ matrix.icon }}
+          --add-data assets:assets
+          main.py
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory pkg | Out-Null
+          Copy-Item dist/MetRocketryReimburse.exe, config.example.json pkg/
+          Compress-Archive -Path pkg/* -DestinationPath ${{ matrix.artifact }}.zip
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir pkg
+          cp -R dist/MetRocketryReimburse.app config.example.json pkg/
+          ditto -c -k --keepParent pkg ${{ matrix.artifact }}.zip
+
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir pkg
+          cp dist/MetRocketryReimburse config.example.json pkg/
+          tar -czf ${{ matrix.artifact }}.tar.gz -C pkg .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            ${{ matrix.artifact }}.zip
+            ${{ matrix.artifact }}.tar.gz
+          if-no-files-found: error
+
+  release:
+    # Only for version tags, and only after all three builds succeeded.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # needed to create the Release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: List files
+        run: ls -la release
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: MetRocketry Reimbursements ${{ github.ref_name }}
+          files: release/*
+          generate_release_notes: true      # lists commits since the last tag
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          body: |
+            Download the file for your computer, unzip it, and run the app:
+            - **Windows:** `MetRocketryReimburse-windows.zip` -> `MetRocketryReimburse.exe`
+              (if SmartScreen warns: More info -> Run anyway)
+            - **macOS (Apple Silicon):** `MetRocketryReimburse-macos.zip` -> `MetRocketryReimburse.app`
+              (first time: right-click -> Open)
+            - **Linux:** `MetRocketryReimburse-linux.tar.gz` -> `MetRocketryReimburse`
+
+            On first run the app asks for the team's `config.json` (not included here;
+            ask the finance lead).
