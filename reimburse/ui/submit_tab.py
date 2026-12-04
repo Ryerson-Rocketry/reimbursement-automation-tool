@@ -1,14 +1,13 @@
 """Tab 4: review, certifications, and run the pipeline."""
 
 import tkinter as tk
-import webbrowser
 from tkinter import messagebox, scrolledtext, ttk
 
 from .. import workflow
 from ..codes import ACTIVITY_CODE
 from ..jira_client import AuthError, get_token
 from ..models import describe, total
-from .files_tab import open_with_system
+from .system import open_path, open_url
 from .profile_tab import FIELDS as PROFILE_FIELDS
 from .widgets import PAD, Worker
 
@@ -184,11 +183,11 @@ class SubmitTab(ttk.Frame):
 
     def _open_folder(self):
         if self.state and self.state.out_dir:
-            open_with_system(self.state.out_dir)
+            open_path(self.state.out_dir)
 
     def _open_drive(self):
         if self.state and self.state.summary:
-            webbrowser.open(self.state.summary["url"])
+            open_url(self.state.summary["url"])
 
     def _new(self):
         if not messagebox.askyesno("New reimbursement", "Clear items and receipts?", parent=self):

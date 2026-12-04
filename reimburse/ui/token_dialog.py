@@ -1,10 +1,10 @@
 """First-run / expired-token dialog for the Atlassian API token."""
 
 import tkinter as tk
-import webbrowser
 from tkinter import messagebox, ttk
 
 from ..jira_client import TOKEN_PAGE, AuthError, JiraClient, save_token
+from .system import open_url
 from .widgets import PAD, Worker
 
 INSTRUCTIONS = (
@@ -35,7 +35,7 @@ class TokenDialog(tk.Toplevel):
         ttk.Label(f, text=f"Atlassian login: {email}").grid(
             row=1, column=0, columnspan=2, sticky="w", pady=(PAD, 0))
         ttk.Button(f, text="Open token page",
-                   command=lambda: webbrowser.open(TOKEN_PAGE)).grid(
+                   command=lambda: open_url(TOKEN_PAGE)).grid(
             row=2, column=0, sticky="w", pady=PAD)
 
         self.token = tk.StringVar()

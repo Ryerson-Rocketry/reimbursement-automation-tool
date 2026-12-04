@@ -1,27 +1,16 @@
 """Tab 3: receipts / order confirmations to combine into one PDF."""
 
-import os
-import subprocess
-import sys
 import tempfile
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from .. import pdf_builder
+from .system import open_path
 from .widgets import PAD
 
 FILETYPES = [("PDFs and images", " ".join(f"*{e}" for e in sorted(pdf_builder.SUPPORTED_EXT))),
              ("All files", "*")]
-
-
-def open_with_system(path: Path) -> None:
-    if sys.platform == "win32":
-        os.startfile(path)  # noqa: S606 (Windows only)
-    elif sys.platform == "darwin":
-        subprocess.Popen(["open", str(path)])
-    else:
-        subprocess.Popen(["xdg-open", str(path)])
 
 
 class FilesTab(ttk.Frame):
@@ -100,7 +89,7 @@ class FilesTab(ttk.Frame):
         except pdf_builder.PdfBuildError as e:
             messagebox.showerror("Preview", str(e), parent=self)
             return
-        open_with_system(out)
+        open_path(out)
 
     def refresh(self):
         self.lb.delete(0, "end")
