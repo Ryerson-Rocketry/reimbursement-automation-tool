@@ -182,7 +182,7 @@ keeps the same URL. A *new* deployment creates a new URL, and every
   git tag v1.0.0
   git push origin v1.0.0
   ```
-  Tags with a dash (`v1.1.0-beta`) become pre-releases.
+  Every tagged release, betas included, becomes the repo's **Latest** release.
 - If the release step fails with *"Resource not accessible by integration"*, go
   to **Settings → Actions → General → Workflow permissions** and choose
   *Read and write permissions*.

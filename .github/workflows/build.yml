@@ -3,8 +3,8 @@
 # - Every push (any branch) and manual runs: test builds, downloadable from the
 #   run's "Artifacts" section for 90 days.
 # - Pushing a version tag (git tag v1.0.0 && git push origin v1.0.0): the same
-#   builds are also published as a GitHub Release with the three files attached.
-#   Tags with a dash (v1.1.0-beta) are marked as pre-releases.
+#   builds are also published as a GitHub Release with the three files attached,
+#   marked as the latest release (betas included, so the repo page links to it).
 #
 # config.json is NOT included (it holds the Apps Script URL/key); hand it out separately.
 name: build
@@ -100,7 +100,8 @@ jobs:
           name: MetRocketry Reimbursements ${{ github.ref_name }}
           files: release/*
           generate_release_notes: true      # lists commits since the last tag
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: false
+          make_latest: true
           body: |
             Download the file for your computer, unzip it, and run the app:
             - **Windows:** `MetRocketryReimburse-windows.zip` -> `MetRocketryReimburse.exe`
