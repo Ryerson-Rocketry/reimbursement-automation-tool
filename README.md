@@ -53,7 +53,22 @@ Runs on Windows, macOS and Linux. Teammates don't need Python installed.
    statement**. The statement must show the total amount, the company name and
    the last 4 digits of the card. On a bank statement, blur out everything that
    isn't about the purchase.
-3. **Review & Run:** check the description and certifications, then click **Run**.
+   If anything was bought from a **vendor outside Ontario**, tick that box and
+   choose one option. These are required by Ontario's BOBIA rules.
+   - **Quotes from both vendors:** add the non-Ontario vendor's quote and an
+     Ontario vendor's quote.
+   - **Not available from any Ontario vendor:** add the non-Ontario quote and
+     say why. The app adds a one-page note with your reason.
+   - **BOBIA-exempt:** give the reason. No quotes are needed.
+
+   The quotes go into the form's own supporting-documentation field, not the
+   receipts PDF. Any reason is also added to the description. After a real
+   submission, the app checks the quotes are on the request. If they aren't,
+   it attaches them to the request directly.
+3. **Review & Run:** answer **Is this a joint purchase?** (default *No*). For
+   *Yes*, also enter who you're collaborating with, their activity code
+   (`SAxx` or `SBxx`) and the split. Then check the description and
+   certifications, and click **Run**.
    If a step fails, **Retry** continues from that step without adding anything twice.
 
 Copies of the PDF, the Excel summary and the Jira request are saved under
@@ -81,6 +96,7 @@ cp config.example.json config.json                 # then fill in the URL and ke
 |---|---|
 | `python -m tools.jira_token` | Save, check (`--delete`: remove) your Atlassian token |
 | `python -m tools.smoke_test EMAIL FILES...` | Whole pipeline except the Jira submit. **Writes to the sheet in `config.json`, so use a test copy.** |
+| `python -m tools.jira_validate REQUEST.json [--bisect]` | Ask Jira whether a saved `jira_request.json` would be accepted. Creates nothing. `--bisect` finds the bad answer. |
 | `python -m tools.jira_transitions EMAIL` | Read-only: lists your recent requests and what you can do with them (e.g. cancel) |
 
 ### Project layout
@@ -96,7 +112,8 @@ reimburse/
   config.py, paths.py       config.json lookup/import, per-OS folders
   codes.py                  MUES account codes, activity code SA52
   ui/                       Tkinter app (one file per tab)
-assets/                     app icon (icon.png; the rest made by tools/make_icons.py)
+assets/                     icon.png (app icon), team-logo.png (startup splash);
+                            the other files are made by tools/make_icons.py
 apps_script/ReimburseApi.gs Apps Script web app (pasted into Apps Script)
 tools/                      helper scripts above
 ```
@@ -195,8 +212,9 @@ To build locally, for the current OS only:
 ```
 Use `assets/icon.icns` for `--icon` on macOS. Linux ignores `--icon`, but the
 window still gets its icon from the bundled PNGs. After changing
-`assets/icon.png`, run `python -m tools.make_icons` to regenerate the `.ico`,
-`.icns` and `icon-*.png` files.
+`assets/icon.png` or `assets/team-logo.png`, run `python -m tools.make_icons`
+to regenerate the `.ico`, `.icns` and `icon-*.png` files and `splash.png`
+(the small copy of the logo shown for 0.5 s at startup).
 PyInstaller can't cross-compile. A build made on Linux runs only on Linux, even
 if you rename it to `.exe`.
 
@@ -211,9 +229,54 @@ if you rename it to `.exe`.
   checks inputs, and won't update rows that have moved since they were written.
 - Sheet mistakes can be undone with *File → Version history*.
 
+## The Jira form
+Finance can edit the reimbursement form at any time. On 2026-12-03, for example,
+"Total Payment Due" became a new question and "Is this a joint purchase?" was
+added. To cope with that, the app:
+- reads the live form on every run and matches questions **by their wording**
+  (`build_form_answers` in `reimburse/jira_client.py`), so renumbered questions
+  keep working;
+- asks Jira's validate endpoint whether the answers are accepted **before
+  writing to the sheet**, then checks the full request again before submitting.
+  If finance adds a required question the app doesn't know, it stops with the
+  question's wording, and nothing is written or submitted.
+
+To support a new or reworded question, add its wording to `by_label` in
+`build_form_answers`.
+
+Answer formats that Jira accepts (confirmed with the validate endpoint):
+- text, email and number questions: `{"text": "3.39"}`
+- dates: `{"date": "2026-12-04"}`
+- radio buttons and dropdowns: `{"choices": ["<option id>"]}`
+- an "Other…" option with free text: `{"choices": ["<other option id>"], "text": "..."}`
+- rich text (the description): `{"adf": <Atlassian Document Format>}`
+- file questions: `{"files": ["<temporary attachment id>", ...]}`
+
+Plain text sent to a rich-text question counts as blank.
+
+Jira's validate check doesn't look at file IDs: even a made-up ID passes. So
+after a real submission the app lists the request's attachments to confirm the
+outside-Ontario quotes arrived. Files from form questions show up there too,
+sometimes as `name (<id>).ext`. If the quotes are missing, the app attaches
+them to the request directly. It can't read the form back instead, because
+students are portal customers and Jira's Forms API answers them with 404.
+
+Answers the app always gives:
+- **Student group:** SA52 MetRocketry.
+- **Filling out on behalf of someone else:** No. Each student submits their
+  own request with their own token, and the payee details come from their
+  profile.
+
 ## Known gaps
-- How Jira expects the *Total Payment Due* (number) and *Description*
-  (rich text) answers hasn't been confirmed. That needs the first real (test)
-  submission.
-- Students probably can't delete Jira requests, so mark the first live test
-  "TEST, please ignore" and warn finance first.
+- **Students can't delete or cancel Jira requests.** Jira's permission check
+  says they can delete, but the actual delete is refused with HTTP 403, and
+  the request has no cancel option. A finance agent has to remove test
+  requests. Use dry run and `tools.jira_validate` for testing, and keep real
+  test submissions rare: mark them "TEST, please ignore" and warn finance
+  first.
+- No real submission has yet used a joint purchase with an "Other…" split.
+  Jira's check accepts the format, but whether the text is stored is
+  unconfirmed.
+- Submitting on behalf of someone else isn't supported (see above).
+- Neither the app nor Retry can undo sheet rows or Drive summaries from a
+  test. Remove those by hand.

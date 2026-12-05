@@ -5,7 +5,6 @@
   "jira_site": "https://tmufeas.atlassian.net",
   "jira_service_desk_id": "4",
   "jira_request_type_id": "34",
-  "jira_student_group_choice_id": "38",
   "jira_submit_enabled": false,
 
   "fallback_categories": ["General", "Competition", "Fees", "Aerostructure", "Recovery",

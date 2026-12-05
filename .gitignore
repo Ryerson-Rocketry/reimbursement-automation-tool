@@ -19,11 +19,16 @@ build/
 dist/
 *.spec
 
-# Editors
+# Editors and OS files
 *.kate-swp
 *.swp
 .vscode/
 .idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Output of tools/smoke_test.py
 smoke_out/
 
 # Apps Script code containing team members' Discord IDs

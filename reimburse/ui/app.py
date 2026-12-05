@@ -1,6 +1,7 @@
 """Main window."""
 
 import sys
+import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -15,6 +16,7 @@ from .submit_tab import SubmitTab
 from .widgets import Worker
 
 TITLE = "MetRocketry Reimbursements"
+SPLASH_MS = 500        # how long the team logo shows at startup
 
 
 def set_window_icon(root: tk.Tk) -> None:
@@ -38,9 +40,33 @@ def set_window_icon(root: tk.Tk) -> None:
         pass
 
 
+def show_splash(root: tk.Tk) -> tk.Toplevel | None:
+    """Borderless window with the team logo, centred on screen. Never fatal.
+    assets/splash.png is a small copy of team-logo.png (tools/make_icons.py),
+    so it appears instantly."""
+    try:
+        img = tk.PhotoImage(master=root, file=str(resource("assets/splash.png")))
+        win = tk.Toplevel(root)
+        win.overrideredirect(True)           # no title bar or border
+        tk.Label(win, image=img, borderwidth=0).pack()
+        win._img = img                       # keep a reference or Tk drops it
+        w, h = img.width(), img.height()
+        x = (win.winfo_screenwidth() - w) // 2
+        y = (win.winfo_screenheight() - h) // 2
+        win.geometry(f"{w}x{h}+{x}+{y}")
+        win.lift()
+        win.update()                         # draw it now, before the app is built
+        return win
+    except Exception:
+        return None
+
+
 class App(tk.Tk):
     def __init__(self, cfg: dict):
         super().__init__()
+        self.withdraw()                      # hidden until the splash is done
+        splash = show_splash(self)
+        shown = time.monotonic()
         self.title(TITLE)
         set_window_icon(self)
         self.geometry("1100x760")
@@ -76,6 +102,16 @@ class App(tk.Tk):
         else:
             self.notebook.select(self.items_tab)
         self._load_options()
+
+        def reveal():
+            if splash is not None:
+                splash.destroy()
+            self.deiconify()
+            self.lift()
+            self.focus_force()
+        # The window is built while the logo shows, so startup isn't slower.
+        elapsed = int((time.monotonic() - shown) * 1000)
+        self.after(max(0, SPLASH_MS - elapsed), reveal)
 
     def _load_options(self):
         sheet = SheetClient(self.cfg["apps_script_url"], self.cfg["apps_script_key"], timeout=30)

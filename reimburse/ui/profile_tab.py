@@ -47,7 +47,7 @@ class ProfileTab(ttk.Frame):
                 row += 1
         v = self.vars["province"] = tk.StringVar(value=p.province)
         form_row(box, row, "Province", ttk.Combobox(
-            box, textvariable=v, values=list(PROVINCES), state="readonly"))
+            box, textvariable=v, values=PROVINCES, state="readonly"))
         self._toggle_unit()
 
         ttk.Button(self, text="Save profile", command=self.save).pack(anchor="e", pady=PAD)

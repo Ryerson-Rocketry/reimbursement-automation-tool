@@ -20,7 +20,7 @@ from reimburse.codes import ACTIVITY_CODE
 from reimburse.config import load_config
 from reimburse.jira_client import JiraClient, get_token
 from reimburse.models import Item, summary_name
-from reimburse.profile import Profile
+from reimburse.profile import load_profile
 from reimburse.sheet_client import SheetClient
 
 OUT = Path("smoke_out")
@@ -88,9 +88,11 @@ def main() -> int:
     print(f"{len(ids)} temporary attachment(s)")
 
     step("Building Jira request (DRY RUN, not sent)")
-    profile = Profile(first_name="Smoke", last_name="Test", tmu_email=email)
-    body = jira.build_request(profile, items, "", cfg["jira_student_group_choice_id"],
-                              ids, outside_ontario=False)
+    profile = load_profile()          # real details: Jira validates every required answer
+    questions = jira.fetch_form_questions()
+    body = jira.build_request(profile, items, "", questions, ids, outside_ontario=False)
+    jira.validate_request(body, questions, ignore_missing_attachment=True)
+    print("Jira validate: OK")
     (OUT / "jira_request.json").write_text(json.dumps(body, indent=2))
     print(json.dumps(jira.submit(body, dry_run=True), indent=2)[:1500])
 

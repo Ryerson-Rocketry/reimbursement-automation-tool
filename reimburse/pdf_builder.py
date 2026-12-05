@@ -76,3 +76,31 @@ def combine(inputs: list[Path], output: Path) -> Path:
     finally:
         writer.close()
     return output
+
+
+def text_page(title: str, lines: list[str], output: Path) -> Path:
+    """A Letter-size PDF page with a title and wrapped text (e.g. a note).
+    Drawn with Pillow's built-in font, so no extra fonts or libraries are needed."""
+    import textwrap
+
+    from PIL import ImageDraw, ImageFont
+
+    dpi, margin = 150, 120
+    page = Image.new("RGB", (int(8.5 * dpi), 11 * dpi), "white")
+    draw = ImageDraw.Draw(page)
+    title_font = ImageFont.load_default(size=40)
+    body_font = ImageFont.load_default(size=28)
+    y = margin
+    draw.text((margin, y), title, fill="black", font=title_font)
+    y += 90
+    width_chars = 70
+    for line in lines:
+        for part in textwrap.wrap(line, width_chars) or [""]:
+            draw.text((margin, y), part, fill="black", font=body_font)
+            y += 42
+        y += 14
+    buf = io.BytesIO()
+    page.save(buf, format="JPEG", quality=90)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes(img2pdf.convert(buf.getvalue(), layout_fun=_LAYOUT))
+    return output
